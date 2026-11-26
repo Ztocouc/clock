@@ -1,7 +1,8 @@
-// Service worker for the analog clock -- CODE VERSION 1
-// Caches the whole app on install so it runs with no network at all.
+// Service worker for the analog clock -- CODE VERSION 2
+// v2: never lets a failed network request surface to the browser,
+//     which is what triggered the "turn off airplane mode" dialog.
 
-var CACHE_NAME = "clock-v1";
+var CACHE_NAME = "clock-v2";
 var FILES = [
   "./",
   "./index.html",
@@ -27,11 +28,25 @@ self.addEventListener("activate", function (event) {
   );
 });
 
-// Cache first: never hits the network once installed.
 self.addEventListener("fetch", function (event) {
+  var req = event.request;
+
+  // Only GETs are ours to answer.
+  if (req.method !== "GET") { return; }
+
   event.respondWith(
-    caches.match(event.request).then(function (hit) {
-      return hit || fetch(event.request);
+    caches.match(req, { ignoreSearch: true }).then(function (hit) {
+      if (hit) { return hit; }
+
+      // Not cached. Try the network, but never let a failure escape:
+      // an unhandled network error is what pops the airplane-mode alert.
+      return fetch(req).catch(function () {
+        if (req.mode === "navigate") {
+          return caches.match("./index.html");
+        }
+        // Anything incidental (favicon and friends): answer with silence.
+        return new Response("", { status: 204, statusText: "offline" });
+      });
     })
   );
 });

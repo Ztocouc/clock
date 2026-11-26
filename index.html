@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- ============================================================
-     ANALOG CLOCK (web) -- CODE VERSION 1
+     ANALOG CLOCK (web) -- CODE VERSION 2
      White hands on black, 12 numerals, updates on the minute.
+     v2: no network access at all when offline.
      Deploy index.html + manifest.json + sw.js + apple-touch-icon.png
      together in one folder over HTTPS.
      ============================================================ -->
@@ -97,8 +98,14 @@
   });
 
   // --- offline support (needs HTTPS) ---
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+  // Only register while actually online. Registering offline makes the
+  // browser check sw.js over the network, which fails and pops the
+  // "turn off airplane mode" dialog. When online it still updates normally.
+  if ("serviceWorker" in navigator &&
+      location.protocol === "https:" &&
+      navigator.onLine) {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "all" })
+      .catch(function () {});
   }
 })();
 </script>
