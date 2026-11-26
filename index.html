@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<!-- ============================================================
+     ANALOG CLOCK (web) -- CODE VERSION 1
+     White hands on black, 12 numerals, updates on the minute.
+     Deploy index.html + manifest.json + sw.js + apple-touch-icon.png
+     together in one folder over HTTPS.
+     ============================================================ -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Clock">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Clock</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%; background: #000;
+    overflow: hidden;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  svg { display: block; width: 100vw; height: 100vh; }
+  text { fill: #fff; font-family: -apple-system, system-ui, sans-serif; }
+  .hand { stroke: #fff; stroke-linecap: round; }
+</style>
+</head>
+<body>
+
+<svg viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid meet">
+  <g id="numerals"></g>
+  <line id="hour"   class="hand" x1="0" y1="8"  x2="0" y2="-45" stroke-width="5.5"/>
+  <line id="minute" class="hand" x1="0" y1="12" x2="0" y2="-68" stroke-width="3.6"/>
+  <circle cx="0" cy="0" r="4" fill="#fff"/>
+</svg>
+
+<script>
+(function () {
+  "use strict";
+
+  // --- draw the 12 numerals once ---
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var group = document.getElementById("numerals");
+  for (var h = 1; h <= 12; h++) {
+    var angle = (h * 30 - 90) * Math.PI / 180;
+    var label = document.createElementNS(SVGNS, "text");
+    label.setAttribute("x", (84 * Math.cos(angle)).toFixed(2));
+    label.setAttribute("y", (84 * Math.sin(angle)).toFixed(2));
+    label.setAttribute("font-size", "17");
+    label.setAttribute("text-anchor", "middle");
+    label.setAttribute("dominant-baseline", "central");
+    label.textContent = String(h);
+    group.appendChild(label);
+  }
+
+  // --- the hands ---
+  var hourHand = document.getElementById("hour");
+  var minuteHand = document.getElementById("minute");
+
+  function draw() {
+    var now = new Date();
+    var minutes = now.getMinutes();
+    var hours = (now.getHours() % 12) + minutes / 60;
+    hourHand.setAttribute("transform", "rotate(" + (hours * 30) + ")");
+    minuteHand.setAttribute("transform", "rotate(" + (minutes * 6) + ")");
+  }
+
+  // Redraw exactly on the next minute boundary, then every minute after.
+  // No timer running in between.
+  function scheduleNextTick() {
+    draw();
+    var now = new Date();
+    var msToNextMinute = (60 - now.getSeconds()) * 1000 - now.getMilliseconds();
+    setTimeout(scheduleNextTick, msToNextMinute + 50);
+  }
+  scheduleNextTick();
+
+  // --- keep the screen awake (Safari 16.4+) ---
+  var wakeLock = null;
+  function requestWakeLock() {
+    if (!("wakeLock" in navigator)) { return; }
+    navigator.wakeLock.request("screen").then(function (lock) {
+      wakeLock = lock;
+    }).catch(function () { /* denied or unsupported; harmless */ });
+  }
+  requestWakeLock();
+  document.addEventListener("click", requestWakeLock);
+
+  // Coming back from the background: resync and reclaim the lock.
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) { draw(); requestWakeLock(); }
+  });
+
+  // --- offline support (needs HTTPS) ---
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
