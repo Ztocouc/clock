@@ -1,12 +1,12 @@
-// Service worker for the analog clock -- CODE VERSION 2
-// v2: never lets a failed network request surface to the browser,
-//     which is what triggered the "turn off airplane mode" dialog.
+// Service worker for the analog clock -- CODE VERSION 3
+// v2: never lets a failed network request surface to the browser.
+// v3: cache name bumped so this worker replaces v2 and re-caches
+//     the new index.html. manifest.json no longer needed.
 
-var CACHE_NAME = "clock-v2";
+var CACHE_NAME = "clock-v3";
 var FILES = [
   "./",
   "./index.html",
-  "./manifest.json",
   "./apple-touch-icon.png"
 ];
 

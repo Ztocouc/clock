@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <!-- ============================================================
-     ANALOG CLOCK (web) -- CODE VERSION 2
+     ANALOG CLOCK (web) -- CODE VERSION 3
      White hands on black, 12 numerals, updates on the minute.
-     v2: no network access at all when offline.
-     Deploy index.html + manifest.json + sw.js + apple-touch-icon.png
+     v3: no manifest link and no favicon request. Both bypass the
+         service worker in Safari and caused the airplane-mode dialog.
+         Standalone full-screen comes from the apple-* meta tags.
+     Deploy index.html + sw.js + apple-touch-icon.png
      together in one folder over HTTPS.
      ============================================================ -->
 <html lang="en">
@@ -15,8 +17,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Clock">
 <meta name="theme-color" content="#000000">
-<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="data:,">
 <title>Clock</title>
 <style>
   html, body {
