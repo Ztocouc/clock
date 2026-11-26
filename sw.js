@@ -1,12 +1,13 @@
-// Service worker for the analog clock -- CODE VERSION 3
+// Service worker for the analog clock -- CODE VERSION 4
 // v2: never lets a failed network request surface to the browser.
-// v3: cache name bumped so this worker replaces v2 and re-caches
-//     the new index.html. manifest.json no longer needed.
+// v4: manifest.json back in the cache list, since the page needs
+//     its manifest link for iOS to install it as a web app.
 
-var CACHE_NAME = "clock-v3";
+var CACHE_NAME = "clock-v4";
 var FILES = [
   "./",
   "./index.html",
+  "./manifest.json",
   "./apple-touch-icon.png"
 ];
 
