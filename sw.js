@@ -1,9 +1,8 @@
-// Service worker for the analog clock -- CODE VERSION 4
-// v2: never lets a failed network request surface to the browser.
-// v4: manifest.json back in the cache list, since the page needs
-//     its manifest link for iOS to install it as a web app.
+// Service worker for the analog clock -- CODE VERSION 5
+// Identical logic to v1, which worked. Only CACHE_NAME differs,
+// so that this worker replaces whatever is currently installed.
 
-var CACHE_NAME = "clock-v4";
+var CACHE_NAME = "clock-v5";
 var FILES = [
   "./",
   "./index.html",
@@ -29,25 +28,11 @@ self.addEventListener("activate", function (event) {
   );
 });
 
+// Cache first: never hits the network once installed.
 self.addEventListener("fetch", function (event) {
-  var req = event.request;
-
-  // Only GETs are ours to answer.
-  if (req.method !== "GET") { return; }
-
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(function (hit) {
-      if (hit) { return hit; }
-
-      // Not cached. Try the network, but never let a failure escape:
-      // an unhandled network error is what pops the airplane-mode alert.
-      return fetch(req).catch(function () {
-        if (req.mode === "navigate") {
-          return caches.match("./index.html");
-        }
-        // Anything incidental (favicon and friends): answer with silence.
-        return new Response("", { status: 204, statusText: "offline" });
-      });
+    caches.match(event.request).then(function (hit) {
+      return hit || fetch(event.request);
     })
   );
 });

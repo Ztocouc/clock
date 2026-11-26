@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <!-- ============================================================
-     ANALOG CLOCK (web) -- CODE VERSION 4
+     ANALOG CLOCK (web) -- CODE VERSION 5
      White hands on black, 12 numerals, updates on the minute.
-     v4: manifest link RESTORED. Removing it in v3 stopped iOS
-         treating this as an installed web app, which broke offline
-         launch entirely. The blank-favicon fix from v3 is kept.
+     v5: full revert to the v1 page, which worked. The only change
+         anywhere is the cache name in sw.js, bumped to force an update.
+         v2's navigator.onLine guard was the bug: on iOS it can report
+         false at launch, so the service worker never registered and
+         the app could not open offline.
      Deploy index.html + manifest.json + sw.js + apple-touch-icon.png
      together in one folder over HTTPS.
      ============================================================ -->
@@ -19,7 +21,6 @@
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="data:,">
 <title>Clock</title>
 <style>
   html, body {
@@ -101,14 +102,11 @@
   });
 
   // --- offline support (needs HTTPS) ---
-  // Only register while actually online. Registering offline makes the
-  // browser check sw.js over the network, which fails and pops the
-  // "turn off airplane mode" dialog. When online it still updates normally.
-  if ("serviceWorker" in navigator &&
-      location.protocol === "https:" &&
-      navigator.onLine) {
-    navigator.serviceWorker.register("sw.js", { updateViaCache: "all" })
-      .catch(function () {});
+  // Register unconditionally. Do NOT gate this on navigator.onLine:
+  // on iOS it can report false at launch, the worker then never
+  // registers, and the app cannot open offline at all.
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
   }
 })();
 </script>
